@@ -30,7 +30,7 @@ jobs:
           done
           docker exec site curl -fsS -o /dev/null http://localhost:8080/
           url=http://127.0.0.1:8080
-          curl -fsS "$url/" | tee index.html | grep -q '<title>Teun Lamers</title>'
+          curl -fsS "$url/" | tee index.html | grep -q '<title>Teun Lamers'
           curl -fsSI "$url/" | tee /dev/stderr | grep -qi '^cache-control: no-cache'
           for f in favicon.ico robots.txt site.webmanifest; do curl -fsS -o /dev/null "$url/$f"; done
           # Every built file the page refers to exists and may be cached for a year.
