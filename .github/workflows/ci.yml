@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t site .
+      # Test the real production image: Coolify deploys this same Dockerfile.
+      - name: Serve the image and check it
+        run: |
+          set -euo pipefail
+          docker image inspect site --format 'Image size: {{.Size}} bytes'
+          docker run -d --name site -p 8080:8080 site
+          # Same address as Coolify's health check, from inside the container.
+          for _ in $(seq 20); do
+            docker exec site curl -fsS -o /dev/null http://localhost:8080/ && break
+            sleep 0.5
+          done
+          docker exec site curl -fsS -o /dev/null http://localhost:8080/
+          url=http://127.0.0.1:8080
+          curl -fsS "$url/" | tee index.html | grep -q '<title>Teun Lamers'
+          curl -fsSI "$url/" | tee /dev/stderr | grep -qi '^cache-control: no-cache'
+          for f in $(grep -oE 'href="/[^"_]+"' index.html | cut -d\" -f2) /robots.txt; do echo "$f"; curl -fsS -o /dev/null "$url$f"; done
+          # Every built file the page refers to exists and may be cached for a year.
+          assets=$(grep -oE '/_astro/[^"&) ]+' index.html | sort -u)
+          test -n "$assets"
+          for a in $assets; do
+            echo "$a"
+            curl -fsSI "$url$a" | grep -qi '^cache-control:.*immutable'
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$url/does-not-exist")" = 404
+      - if: failure()
+        run: docker logs site
