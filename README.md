@@ -32,6 +32,13 @@ In addition you have to run the typescript compiler
 tsc -w
 ```
 
+## Production
+Coolify builds the `Dockerfile` when `main` changes: Astro builds the static site and nginx
+serves it on port 8080, without Node. CI builds and tests the same image on every PR.
+
+If a page ever needs to run on the server (an Astro adapter, `prerender = false`), nginx
+can't serve it and the Dockerfile has to change.
+
 ## Todo
 - [ ] Update build command to astro check && tsc --noEmit && astro build
 
