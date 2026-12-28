@@ -32,7 +32,7 @@ jobs:
           url=http://127.0.0.1:8080
           curl -fsS "$url/" | tee index.html | grep -q '<title>Teun Lamers'
           curl -fsSI "$url/" | tee /dev/stderr | grep -qi '^cache-control: no-cache'
-          for f in favicon.ico robots.txt site.webmanifest; do curl -fsS -o /dev/null "$url/$f"; done
+          for f in $(grep -oE 'href="/[^"_]+"' index.html | cut -d\" -f2) /robots.txt; do echo "$f"; curl -fsS -o /dev/null "$url$f"; done
           # Every built file the page refers to exists and may be cached for a year.
           assets=$(grep -oE '/_astro/[^"&) ]+' index.html | sort -u)
           test -n "$assets"
